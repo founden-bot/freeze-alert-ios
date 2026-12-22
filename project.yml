@@ -1,0 +1,46 @@
+# Freeze Alert, WaterDamageRepair.Now's iPhone app. XcodeGen spec: `xcodegen generate` writes FreezeAlert.xcodeproj (never committed).
+# Built unsigned on a GitHub Actions macOS runner (.github/workflows/build.yml), then signed for the App Store.
+name: FreezeAlert
+options:
+  bundleIdPrefix: now.waterdamagerepair
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+targets:
+  FreezeAlert:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Freeze Alert
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, es]
+        LSApplicationCategoryType: public.app-category.weather
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [now.waterdamagerepair.app.refresh]
+        NSCameraUsageDescription: Take a photo of your water shutoff or breaker panel, so anyone at home can find it. The photo stays on this iPhone.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: now.waterdamagerepair.app
+        PRODUCT_NAME: FreezeAlert
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Manual
+        ENABLE_PREVIEWS: NO

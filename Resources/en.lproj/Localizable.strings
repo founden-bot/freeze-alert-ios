@@ -1,0 +1,2 @@
+/* English is written in the code; this file tells iOS the app speaks it. */
+"days" = "days";

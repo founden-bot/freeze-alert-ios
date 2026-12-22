@@ -1,0 +1,7 @@
+FreezeAlert*.xcodeproj/
+Generated/
+build/
+build.log
+test.log
+.DS_Store
+Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png

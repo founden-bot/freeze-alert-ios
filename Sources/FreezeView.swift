@@ -1,0 +1,203 @@
+import SwiftUI
+
+/// The first screen: will the pipes freeze this week, on which nights, and what to do before the first of them.
+struct FreezeView: View {
+    let open: (AppTab) -> Void
+    @EnvironmentObject private var watch: FreezeWatch
+    @State private var editing = false
+    @State private var about = false
+
+    var body: some View {
+        Group {
+            if watch.place == nil { ZipStart() } else { week }
+        }
+        .navigationTitle(watch.place == nil ? Text("Freeze Alert") : Text(verbatim: watch.place!.name))
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button { about = true } label: { Label("About this app", systemImage: "info.circle") }
+            }
+            if let place = watch.place {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { editing = true } label: { Text(verbatim: place.zip) }.accessibilityLabel(Text("Change ZIP code"))
+                }
+            }
+        }
+        .sheet(isPresented: $editing) { NavigationStack { ZipStart(change: true) }.presentationDetents([.medium]) }
+        .sheet(isPresented: $about) { NavigationStack { AboutView() } }
+    }
+
+    private var week: some View {
+        List {
+            if watch.forecast != nil, !watch.nights.isEmpty {
+                Section { summary }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                warnings
+                Section { reminder } footer: { reminderNote }
+                if watch.next != nil { checklist }
+                nights
+            } else if watch.failed {
+                Section {
+                    Text("The forecast could not be read. Check your connection and try again.")
+                    Button("Try again") { Task { await watch.refresh() } }
+                }
+            } else {
+                Section { HStack { Spacer(); ProgressView("Reading the forecast"); Spacer() }.padding(.vertical, 40) }.listRowBackground(Color.clear)
+            }
+            Section {
+                Button { open(.burst) } label: { Label("A pipe burst: what to do now", systemImage: "drop.triangle") }
+            }
+        }
+        .refreshable { await watch.refresh() }
+    }
+
+    private func name(_ night: Night) -> String {
+        if watch.isTonight(night) { return String(localized: "tonight") }
+        let day = night.start.formatted(Date.FormatStyle(timeZone: watch.calendar.timeZone).weekday(.wide))
+        return String(localized: "\(day) night")
+    }
+
+    private var summary: some View {
+        let cold = watch.next
+        let lowest = watch.nights.min { $0.low < $1.low }
+        return VStack(alignment: .leading, spacing: 10) {
+            Image(systemName: cold == nil ? "checkmark.circle" : "snowflake").font(.system(size: 34, weight: .medium)).accessibilityHidden(true)
+            if let cold {
+                Text("Pipes can freeze \(name(cold))").font(.title2.weight(.bold))
+                Text("Low of \(cold.low)°F. \(watch.freezing.count) of the next \(watch.nights.count) nights reach \(watch.threshold)°F or colder.").font(.body)
+            } else if let lowest {
+                Text("No pipe-freezing night in sight").font(.title2.weight(.bold))
+                Text("The coldest of the next \(watch.nights.count) nights is \(lowest.low)°F, \(name(lowest)).").font(.body)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .foregroundStyle(cold == nil ? Color.primary : Color.white)
+        .background(cold == nil ? Color(uiColor: .secondarySystemGroupedBackground) : Brand.blue, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var warnings: some View {
+        if let warnings = watch.forecast?.warnings, !warnings.isEmpty {
+            Section("In effect now") {
+                ForEach(warnings) { w in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: w.event).font(.body.weight(.semibold))
+                        if let ends = w.ends {
+                            Text("Until \(ends.formatted(Date.FormatStyle(timeZone: watch.calendar.timeZone).weekday(.wide).hour().minute())), \(w.office)").font(.subheadline).foregroundStyle(.secondary)
+                        } else {
+                            Text(verbatim: w.office).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        } else if watch.forecast?.warnings == nil {
+            Section { Text("Weather warnings could not be read just now.").font(.subheadline).foregroundStyle(.secondary) }
+        }
+    }
+
+    @ViewBuilder private var reminder: some View {
+        Toggle("Remind me at 5 PM", isOn: Binding(get: { watch.remind }, set: { on in Task { await watch.setRemind(on) } }))
+        Picker("When the low is", selection: $watch.threshold) {
+            ForEach(FreezeWatch.thresholds, id: \.self) { Text("\($0)°F or colder").tag($0) }
+        }
+        if watch.refused {
+            Button("Allow notifications in Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+        }
+    }
+
+    private var reminderNote: some View {
+        Text("Before each night this cold. Pipes in attics, crawl spaces and outside walls are most at risk below 20°F (State Farm). Choose a warmer low if yours are not insulated. In a cold spell, open the app every few days: iOS decides when it may read a new forecast by itself.")
+    }
+
+    private var checklist: some View {
+        Section("Before the freeze") {
+            ForEach(Array(Guide.shared.prevention.enumerated()), id: \.offset) { i, step in
+                CheckRow(text: step, done: watch.done.contains(i)) { watch.toggle(i) }
+            }
+        }
+    }
+
+    private var nights: some View {
+        Section {
+            ForEach(watch.nights) { night in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(watch.isTonight(night) ? String(localized: "Tonight") : night.start.formatted(Date.FormatStyle(timeZone: watch.calendar.timeZone).weekday(.wide).month(.abbreviated).day()))
+                        Text(verbatim: night.words).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    if watch.freezes(night) { Image(systemName: "snowflake").foregroundStyle(Brand.blue).accessibilityLabel(Text("Pipes can freeze")) }
+                    Text("\(night.low)°F").font(.title3.weight(.semibold)).monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text("Overnight lows")
+        } footer: {
+            if let read = watch.forecast?.readAt {
+                Text("National Weather Service forecast for \(watch.place?.zip ?? ""), read \(read.formatted(date: .abbreviated, time: .shortened)).")
+            }
+        }
+    }
+}
+
+struct CheckRow: View {
+    let text: String
+    let done: Bool
+    let tap: () -> Void
+    var body: some View {
+        Button(action: tap) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(done ? Brand.blue : Color.secondary)
+                Text(LocalizedStringKey(text)).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, 2)
+        .accessibilityAddTraits(done ? .isSelected : [])
+    }
+}
+
+/// Asks for the ZIP code to watch.
+struct ZipStart: View {
+    var change = false
+    @EnvironmentObject private var watch: FreezeWatch
+    @Environment(\.dismiss) private var dismiss
+    @State private var zip = ""
+    @State private var unknown = false
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                if !change { Image(systemName: "thermometer.snowflake").font(.system(size: 52)).foregroundStyle(Brand.blue).padding(.top, 40).accessibilityHidden(true) }
+                Text(change ? "Watch another ZIP code" : "Will your pipes freeze this week?").font(.title2.weight(.bold)).multilineTextAlignment(.center)
+                Text("Type your home's ZIP code to see the coming nights cold enough to freeze its pipes, and get a reminder that afternoon.")
+                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                TextField("ZIP code", text: $zip)
+                    .keyboardType(.numberPad).textContentType(.postalCode).multilineTextAlignment(.center)
+                    .font(.title2.monospacedDigit()).padding(14)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .focused($typing)
+                    .onChange(of: zip) { new in
+                        let digits = String(new.filter(\.isNumber).prefix(5))
+                        if digits != new { zip = digits }
+                        unknown = false
+                    }
+                if unknown { Text("We have no US ZIP code area by that number. A nearby one works too.").font(.subheadline).multilineTextAlignment(.center) }
+                Button {
+                    if watch.set(zip: zip) { dismiss() } else { unknown = true }
+                } label: { Text("Show my nights").frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent).controlSize(.large).disabled(zip.count != 5)
+                Text("It stays on this iPhone. No account.").font(.footnote).foregroundStyle(.secondary)
+            }
+            .padding(24)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .toolbar { if change { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } } }
+        .onAppear { if change { typing = true } }
+    }
+}

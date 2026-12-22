@@ -1,0 +1,18 @@
+# The app plus a robot that taps through it (.github/workflows/check.yml): `xcodegen generate --spec project-tests.yml`.
+include: [project.yml]
+name: FreezeAlertCheck
+targets:
+  FreezeAlertUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: FreezeAlert }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: now.waterdamagerepair.app.uitests
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  FreezeAlertCheck:
+    build: { targets: { FreezeAlert: all } }
+    test: { targets: [FreezeAlertUITests] }
