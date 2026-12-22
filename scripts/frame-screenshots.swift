@@ -16,8 +16,8 @@ let captions: [String: String] = [
     "es-01": "Mira qué noches pueden\ncongelar tus tuberías",
     "es-02": "¿Se rompió una tubería?\nHaz esto primero",
     "es-03": "Descongela la tubería\nsin que se rompa",
-    "es-04": "Encuentra la llave de paso\nen segundos",
-    "es-05": "Conoce el costo habitual\nantes de llamar",
+    "es-04": "Encuentra la llave\nde paso en segundos",
+    "es-05": "Conoce el costo\nantes de llamar",
 ]
 let W = 1320, H = 2868
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
