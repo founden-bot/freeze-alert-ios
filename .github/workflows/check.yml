@@ -29,9 +29,11 @@ jobs:
           d=json.load(sys.stdin)["devices"]
           c=[x for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
           c.sort(key=lambda x:("Pro Max" in x["name"], x["name"])); print(c[-1]["udid"])')
+          # A test runner started on a simulator that is still booting fails before the first test ("encountered an error").
+          xcrun simctl bootstatus "$DEVICE" -b | tail -1
           set -o pipefail
           xcodebuild test -project FreezeAlertCheck.xcodeproj -scheme FreezeAlertCheck -destination "id=$DEVICE" \
-            -resultBundlePath build/walk.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|\*\* TEST" || true
+            -resultBundlePath build/walk.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|encountered an error|\*\* TEST" || true
           grep -q "TEST SUCCEEDED" test.log
       - name: Keep the pictures
         if: always()
