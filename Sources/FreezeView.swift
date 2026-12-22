@@ -192,7 +192,7 @@ struct ZipStart: View {
                     if watch.set(zip: zip) { dismiss() } else { unknown = true }
                 } label: { Text("Show my nights").frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).controlSize(.large).disabled(zip.count != 5)
-                Text("It stays on this iPhone. No account.").font(.footnote).foregroundStyle(.secondary)
+                Text("For your forecast and local repair help. No account.").font(.footnote).foregroundStyle(.secondary)
             }
             .padding(24)
         }

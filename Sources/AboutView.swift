@@ -17,7 +17,7 @@ struct AboutView: View {
                 Text("A forecast can be wrong, and a reminder can come late or not at all. Do not rely on this app alone to protect a home or a life. It is not an emergency service: in danger, call 911.")
             }
             Section("Your privacy") {
-                Text("No account, no ads, no tracking. Your ZIP code, photos, notes and numbers stay on this iPhone. To read the forecast, the app sends the National Weather Service the middle of your ZIP code area and nothing else.")
+                Text("No account, no ads, no tracking. Your photos, notes and numbers stay on this iPhone. To read the forecast, the app sends the National Weather Service the middle of your ZIP code area and nothing else. Repair help opens our website for your ZIP code.")
             }
             Section {
                 Button("Ask us something") { openURL(Brand.page("/contact", zip: nil, from: "about")) }

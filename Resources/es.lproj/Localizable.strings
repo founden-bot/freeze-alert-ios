@@ -35,7 +35,7 @@
 "ZIP code" = "Código postal";
 "We have no US ZIP code area by that number. A nearby one works too." = "No encontramos ese código postal de EE. UU. Uno cercano también sirve.";
 "Show my nights" = "Ver mis noches";
-"It stays on this iPhone. No account." = "Se queda en este iPhone. Sin cuenta.";
+"For your forecast and local repair help. No account." = "Para tu pronóstico y la ayuda local de reparación. Sin cuenta.";
 "Cancel" = "Cancelar";
 "Pipes can freeze tonight" = "Las tuberías pueden congelarse esta noche";
 "A low of %lld°F is forecast in %@. Let faucets drip, open the cabinets under sinks on outside walls and keep the heat at 55°F or more." = "Se pronostica una mínima de %1$lld °F en %2$@. Deja gotear las llaves, abre los gabinetes bajo los fregaderos en paredes exteriores y mantén la calefacción a 55 °F o más.";
@@ -96,7 +96,7 @@
 "This app is made by WaterDamageRepair.Now. It is not the National Weather Service or any government agency, and is not affiliated with one." = "Esta app la hace WaterDamageRepair.Now. No es el National Weather Service ni una agencia del gobierno, ni está afiliada a ninguna.";
 "A forecast can be wrong, and a reminder can come late or not at all. Do not rely on this app alone to protect a home or a life. It is not an emergency service: in danger, call 911." = "Un pronóstico puede fallar, y un aviso puede llegar tarde o no llegar. No dependas solo de esta app para proteger una casa o una vida. No es un servicio de emergencia: si hay peligro, llama al 911.";
 "Your privacy" = "Tu privacidad";
-"No account, no ads, no tracking. Your ZIP code, photos, notes and numbers stay on this iPhone. To read the forecast, the app sends the National Weather Service the middle of your ZIP code area and nothing else." = "Sin cuenta, sin anuncios y sin rastreo. Tu código postal, fotos, notas y teléfonos se quedan en este iPhone. Para leer el pronóstico, la app envía al National Weather Service el centro de tu código postal y nada más.";
+"No account, no ads, no tracking. Your photos, notes and numbers stay on this iPhone. To read the forecast, the app sends the National Weather Service the middle of your ZIP code area and nothing else. Repair help opens our website for your ZIP code." = "Sin cuenta, sin anuncios y sin rastreo. Tus fotos, notas y teléfonos se quedan en este iPhone. Para leer el pronóstico, la app envía al National Weather Service el centro de la zona de tu código postal y nada más. La ayuda de reparación abre nuestro sitio web para tu código postal.";
 "Ask us something" = "Hacernos una pregunta";
 "Privacy policy" = "Política de privacidad (en inglés)";
 "days" = "días";
