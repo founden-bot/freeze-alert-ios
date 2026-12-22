@@ -42,7 +42,7 @@ enum WeatherService {
     ]
 
     private struct Point: Decodable {
-        struct Properties: Decodable { let forecast: URL; let timeZone: String }
+        struct Properties: Decodable { let forecast: URL?; let timeZone: String?; let type: String? }
         let properties: Properties
     }
     private struct Periods: Decodable {
@@ -81,11 +81,27 @@ enum WeatherService {
 
     private static func number(_ n: Double) -> String { n.formatted(.number.precision(.fractionLength(0...4)).grouping(.never).locale(Locale(identifier: "en_US"))) }
 
+    /// The middle of a ZIP code area on the coast can lie in the water (Miami Beach), where the service forecasts only for boats. Then
+    /// the nearest point on land is used: about 5 km away on each side, then 10.
+    private static let steps: [(Double, Double)] = [
+        (0, 0),
+        (0, -0.05), (0, 0.05), (0.05, 0), (-0.05, 0), (0.05, -0.05), (0.05, 0.05), (-0.05, -0.05), (-0.05, 0.05),
+        (0, -0.1), (0, 0.1), (0.1, 0), (-0.1, 0), (0.1, -0.1), (0.1, 0.1), (-0.1, -0.1), (-0.1, 0.1),
+    ]
+
+    private static func landPoint(near place: Place) async throws -> (at: String, forecast: URL, zone: String) {
+        for (lat, lon) in steps {
+            let at = "\(number(place.lat + lat)),\(number(place.lon + lon))"
+            let point: Point = try await read(URL(string: "https://api.weather.gov/points/\(at)")!)
+            if point.properties.type != "marine", let forecast = point.properties.forecast, let zone = point.properties.timeZone { return (at, forecast, zone) }
+        }
+        throw Failure.noForecast
+    }
+
     static func forecast(for place: Place) async throws -> Forecast {
-        let at = "\(number(place.lat)),\(number(place.lon))"
+        let (at, address, zone) = try await landPoint(near: place)
         async let warnings: Alerts? = try? read(URL(string: "https://api.weather.gov/alerts/active?point=\(at)")!)
-        let point: Point = try await read(URL(string: "https://api.weather.gov/points/\(at)")!)
-        let periods: Periods = try await read(point.properties.forecast)
+        let periods: Periods = try await read(address)
         let nights = periods.properties.periods.filter { !$0.isDaytime }.map { p in
             Night(start: p.startTime, end: p.endTime, low: Int((p.temperatureUnit == "C" ? p.temperature * 9 / 5 + 32 : p.temperature).rounded()), words: p.shortForecast)
         }
@@ -95,7 +111,7 @@ enum WeatherService {
             .filter { events.contains($0.event) && $0.status == "Actual" && $0.messageType != "Cancel" && ($0.ends ?? $0.expires ?? .distantFuture) > now }
             .map { Warning(id: $0.id, event: $0.event, ends: $0.ends ?? $0.expires, office: $0.senderName ?? "National Weather Service") }
         var seen = Set<String>()
-        return Forecast(zip: place.zip, zone: point.properties.timeZone, readAt: now, nights: nights, warnings: active?.filter { seen.insert($0.event).inserted })
+        return Forecast(zip: place.zip, zone: zone, readAt: now, nights: nights, warnings: active?.filter { seen.insert($0.event).inserted })
     }
 
     /// A Minneapolis cold week, for the App Store pictures.
