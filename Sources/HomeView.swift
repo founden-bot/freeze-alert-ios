@@ -17,6 +17,14 @@ struct Spot: Codable {
 struct Contact: Codable, Identifiable {
     enum Kind: String, Codable, CaseIterable {
         case plumber, insurer, water
+        /// The words on its button when no name was saved with the number.
+        var call: String {
+            switch self {
+            case .plumber: return String(localized: "Call my plumber")
+            case .insurer: return String(localized: "Call my insurer's claims line")
+            case .water: return String(localized: "Call my water company")
+            }
+        }
         var title: String {
             switch self {
             case .plumber: return String(localized: "My plumber")

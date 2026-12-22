@@ -39,7 +39,7 @@ struct BurstView: View {
                 }
                 ForEach(home.contacts.filter { !$0.phone.isEmpty }) { contact in
                     Button { if let url = contact.call { openURL(url) } } label: {
-                        Label { Text("Call \(contact.name.isEmpty ? contact.kind.title : contact.name)") } icon: { Image(systemName: "phone") }
+                        Label { Text(verbatim: contact.name.isEmpty ? contact.kind.call : String(localized: "Call \(contact.name)")) } icon: { Image(systemName: "phone") }
                     }
                 }
             } header: {

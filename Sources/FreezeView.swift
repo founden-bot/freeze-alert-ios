@@ -30,7 +30,7 @@ struct FreezeView: View {
     private var week: some View {
         List {
             if watch.forecast != nil, !watch.nights.isEmpty {
-                Section { summary } footer: { source }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                Section { summary.listRowInsets(EdgeInsets()).listRowBackground(Color.clear) } footer: { source }
                 warnings
                 Section { reminder } footer: { reminderNote }
                 if watch.next != nil { checklist }
