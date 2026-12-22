@@ -4,11 +4,13 @@ on:
     branches: [main]
     paths-ignore: ["store/**", "README.md", "UITests/**", "project-tests.yml", ".github/workflows/check.yml"]
   workflow_dispatch:
+    inputs:
+      image: { description: "The kind of Mac", default: macos-26 }
 permissions:
   contents: write
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: ${{ inputs.image || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

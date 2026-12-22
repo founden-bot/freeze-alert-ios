@@ -4,11 +4,13 @@ on:
     branches: [main]
     paths: ["Sources/**", "Resources/**", "UITests/**", "project-tests.yml", ".github/workflows/check.yml"]
   workflow_dispatch:
+    inputs:
+      image: { description: "The kind of Mac", default: macos-26 }
 permissions:
   contents: write
 jobs:
   walk:
-    runs-on: macos-26
+    runs-on: ${{ inputs.image || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
