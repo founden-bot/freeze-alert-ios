@@ -6,6 +6,7 @@ struct FreezeView: View {
     @EnvironmentObject private var watch: FreezeWatch
     @State private var editing = false
     @State private var about = false
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         Group {
@@ -29,11 +30,10 @@ struct FreezeView: View {
     private var week: some View {
         List {
             if watch.forecast != nil, !watch.nights.isEmpty {
-                Section { summary }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                Section { summary } footer: { source }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                 warnings
                 Section { reminder } footer: { reminderNote }
                 if watch.next != nil { checklist }
-                nights
             } else if watch.failed {
                 Section {
                     Text("The forecast could not be read. Check your connection and try again.")
@@ -49,30 +49,63 @@ struct FreezeView: View {
         .refreshable { await watch.refresh() }
     }
 
+    private func day(_ night: Night, _ width: Date.FormatStyle.Symbol.Weekday) -> String {
+        night.evening.formatted(Date.FormatStyle(timeZone: watch.calendar.timeZone).weekday(width))
+    }
+
     private func name(_ night: Night) -> String {
         if watch.isTonight(night) { return String(localized: "tonight") }
-        let day = night.start.formatted(Date.FormatStyle(timeZone: watch.calendar.timeZone).weekday(.wide))
-        return String(localized: "\(day) night")
+        return String(localized: "\(day(night, .wide)) night")
     }
 
     private var summary: some View {
         let cold = watch.next
         let lowest = watch.nights.min { $0.low < $1.low }
-        return VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: cold == nil ? "checkmark.circle" : "snowflake").font(.system(size: 34, weight: .medium)).accessibilityHidden(true)
-            if let cold {
-                Text("Pipes can freeze \(name(cold))").font(.title2.weight(.bold))
-                Text("Low of \(cold.low)°F. \(watch.freezing.count) of the next \(watch.nights.count) nights reach \(watch.threshold)°F or colder.").font(.body)
-            } else if let lowest {
-                Text("No pipe-freezing night in sight").font(.title2.weight(.bold))
-                Text("The coldest of the next \(watch.nights.count) nights is \(lowest.low)°F, \(name(lowest)).").font(.body)
+        return VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: cold == nil ? "checkmark.circle" : "snowflake").font(.system(size: 34, weight: .medium)).accessibilityHidden(true)
+                if let cold {
+                    Text("Pipes can freeze \(name(cold))").font(.title2.weight(.bold))
+                    Text("Low of \(cold.low)°F. \(watch.freezing.count) of the next \(watch.nights.count) nights reach \(watch.threshold)°F or colder.").font(.body)
+                } else if let lowest {
+                    Text("No pipe-freezing night in sight").font(.title2.weight(.bold))
+                    Text("The coldest of the next \(watch.nights.count) nights is \(lowest.low)°F, \(name(lowest)).").font(.body)
+                }
             }
+            .accessibilityElement(children: .combine)
+            nights
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .foregroundStyle(cold == nil ? Color.primary : Color.white)
         .background(cold == nil ? Color(uiColor: .secondarySystemGroupedBackground) : Brand.blue, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .accessibilityElement(children: .combine)
+    }
+
+    /// The overnight lows side by side, or below each other once the reader's text is too large for seven columns.
+    private var nights: some View {
+        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            ForEach(watch.nights) { night in
+                let cold = watch.freezes(night)
+                VStack(spacing: 6) {
+                    Text(verbatim: day(night, .abbreviated)).font(.caption)
+                    Image(systemName: "snowflake").font(.caption).opacity(cold ? 1 : 0)
+                    Text(verbatim: "\(night.low)°").font(.body.weight(.semibold)).monospacedDigit()
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(Color.white.opacity(cold ? 0.18 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(day(night, .wide)), \(night.low)°F" + (cold ? ", " + String(localized: "Pipes can freeze") : "")))
+            }
+        }
+    }
+
+    @ViewBuilder private var source: some View {
+        if let read = watch.forecast?.readAt {
+            Text("National Weather Service forecast for \(watch.place?.zip ?? ""), read \(read.formatted(date: .abbreviated, time: .shortened)).")
+        }
     }
 
     @ViewBuilder private var warnings: some View {
@@ -80,7 +113,7 @@ struct FreezeView: View {
             Section("In effect now") {
                 ForEach(warnings) { w in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: w.event).font(.body.weight(.semibold))
+                        Text(LocalizedStringKey(w.event)).font(.body.weight(.semibold))
                         if let ends = w.ends {
                             Text("Until \(ends.formatted(Date.FormatStyle(timeZone: watch.calendar.timeZone).weekday(.wide).hour().minute())), \(w.office)").font(.subheadline).foregroundStyle(.secondary)
                         } else {
@@ -114,29 +147,6 @@ struct FreezeView: View {
         Section("Before the freeze") {
             ForEach(Array(Guide.shared.prevention.enumerated()), id: \.offset) { i, step in
                 CheckRow(text: step, done: watch.done.contains(i)) { watch.toggle(i) }
-            }
-        }
-    }
-
-    private var nights: some View {
-        Section {
-            ForEach(watch.nights) { night in
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(watch.isTonight(night) ? String(localized: "Tonight") : night.start.formatted(Date.FormatStyle(timeZone: watch.calendar.timeZone).weekday(.wide).month(.abbreviated).day()))
-                        Text(verbatim: night.words).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    if watch.freezes(night) { Image(systemName: "snowflake").foregroundStyle(Brand.blue).accessibilityLabel(Text("Pipes can freeze")) }
-                    Text("\(night.low)°F").font(.title3.weight(.semibold)).monospacedDigit()
-                }
-                .accessibilityElement(children: .combine)
-            }
-        } header: {
-            Text("Overnight lows")
-        } footer: {
-            if let read = watch.forecast?.readAt {
-                Text("National Weather Service forecast for \(watch.place?.zip ?? ""), read \(read.formatted(date: .abbreviated, time: .shortened)).")
             }
         }
     }

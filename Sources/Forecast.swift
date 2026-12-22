@@ -4,8 +4,9 @@ struct Night: Codable, Identifiable, Hashable {
     let start: Date
     let end: Date
     let low: Int
-    let words: String
     var id: Date { start }
+    /// The evening this night begins on. Read after midnight, the service's first night starts in the small hours, but it is still the evening before's; every night ends at 6 AM.
+    var evening: Date { end.addingTimeInterval(-12 * 3600) }
 }
 
 struct Warning: Codable, Identifiable, Hashable {
@@ -46,7 +47,7 @@ enum WeatherService {
         let properties: Properties
     }
     private struct Periods: Decodable {
-        struct Period: Decodable { let startTime: Date; let endTime: Date; let isDaytime: Bool; let temperature: Double; let temperatureUnit: String; let shortForecast: String }
+        struct Period: Decodable { let startTime: Date; let endTime: Date; let isDaytime: Bool; let temperature: Double; let temperatureUnit: String }
         struct Properties: Decodable { let periods: [Period] }
         let properties: Properties
     }
@@ -103,7 +104,7 @@ enum WeatherService {
         async let warnings: Alerts? = try? read(URL(string: "https://api.weather.gov/alerts/active?point=\(at)")!)
         let periods: Periods = try await read(address)
         let nights = periods.properties.periods.filter { !$0.isDaytime }.map { p in
-            Night(start: p.startTime, end: p.endTime, low: Int((p.temperatureUnit == "C" ? p.temperature * 9 / 5 + 32 : p.temperature).rounded()), words: p.shortForecast)
+            Night(start: p.startTime, end: p.endTime, low: Int((p.temperatureUnit == "C" ? p.temperature * 9 / 5 + 32 : p.temperature).rounded()))
         }
         guard !nights.isEmpty else { throw Failure.noForecast }
         let now = Date()
@@ -120,10 +121,9 @@ enum WeatherService {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let evening = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: Date())!
-        let week: [(Int, String)] = [(12, "Light snow"), (4, "Mostly clear"), (-3, "Clear"), (9, "Partly cloudy"), (22, "Mostly cloudy"), (27, "Chance of snow"), (18, "Partly cloudy")]
-        let nights = week.enumerated().map { i, n in
+        let nights = [12, 4, -3, 9, 22, 27, 18].enumerated().map { i, low in
             let start = calendar.date(byAdding: .day, value: i, to: evening)!
-            return Night(start: start, end: start.addingTimeInterval(12 * 3600), low: n.0, words: n.1)
+            return Night(start: start, end: start.addingTimeInterval(12 * 3600), low: low)
         }
         return Forecast(zip: "55401", zone: zone.identifier, readAt: Date(), nights: nights, warnings: [
             Warning(id: "demo", event: "Cold Weather Advisory", ends: calendar.date(byAdding: .hour, value: 39, to: evening), office: "NWS Twin Cities"),

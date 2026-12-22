@@ -21,7 +21,7 @@ let captions: [String: String] = [
 ]
 let W = 1320, H = 2868
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
-let paper = CGColor(srgbRed: 0x0E / 255, green: 0x74 / 255, blue: 0x90 / 255, alpha: 1)
+let paper = CGColor(srgbRed: 0x0A / 255, green: 0x78 / 255, blue: 0xC2 / 255, alpha: 1)
 let ink = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
 
 func load(_ url: URL) -> CGImage? {

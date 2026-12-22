@@ -18,11 +18,19 @@ shot() {
   local lang=$1 out=$2; shift 2
   local locale=en_US; [ "$lang" = es ] && locale=es_US
   xcrun simctl launch --terminate-running-process "$DEVICE" now.waterdamagerepair.app -demo "$@" -AppleLanguages "($lang)" -AppleLocale "$locale"
-  sleep 7
-  xcrun simctl io "$DEVICE" screenshot "build/screenshots/$lang-$out.png"
+  # A slow Mac can show a white screen for a while: a picture counts once the app has drawn (a white one is under 100 KB).
+  local png="build/screenshots/$lang-$out.png" size=0
+  for _ in $(seq 1 40); do
+    sleep 3
+    xcrun simctl io "$DEVICE" screenshot "$png" 2>/dev/null
+    size=$(stat -f%z "$png")
+    [ "$size" -gt 200000 ] && break
+  done
+  [ "$size" -gt 200000 ] || { echo "$lang-$out never drew ($size bytes)"; exit 1; }
+  sleep 2
+  xcrun simctl io "$DEVICE" screenshot "$png" 2>/dev/null
 }
 shot en 00-warmup
-sleep 8
 rm build/screenshots/en-00-warmup.png
 for lang in en es; do
   shot $lang 01-freeze

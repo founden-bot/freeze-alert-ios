@@ -10,16 +10,18 @@ struct Place: Codable, Equatable {
 
 /// US ZIP codes with the point, state and town of each, read from the file the app carries (US Census ZIP code areas).
 enum Places {
-    private static let rows: [String: Substring] = {
-        guard let url = Bundle.main.url(forResource: "zips", withExtension: "txt"), let text = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
-        var out = [String: Substring](minimumCapacity: 34_000)
-        for line in text.split(separator: "\n") { out[String(line.prefix(5))] = line }
-        return out
-    }()
+    private static let file: Data = Bundle.main.url(forResource: "zips", withExtension: "txt").flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) } ?? Data()
 
+    /// Looks the one row up where it stands in the file, so opening the app never reads all 33,642 of them.
     static func find(_ zip: String) -> Place? {
-        guard let row = rows[zip] else { return nil }
-        let parts = row.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        guard zip.count == 5 else { return nil }
+        let key = Data("\(zip)|".utf8)
+        let start: Data.Index
+        if file.starts(with: key) { start = file.startIndex }
+        else if let found = file.range(of: Data([10]) + key) { start = found.lowerBound + 1 }
+        else { return nil }
+        let end = file[start...].firstIndex(of: 10) ?? file.endIndex
+        let parts = String(decoding: file[start..<end], as: UTF8.self).split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         guard parts.count == 5, let lat = Double(parts[1]), let lon = Double(parts[2]) else { return nil }
         return Place(zip: zip, lat: lat, lon: lon, state: parts[3], name: parts[4])
     }

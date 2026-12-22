@@ -108,7 +108,8 @@ final class WalkTests: XCTestCase {
 
     func test5Spanish() {
         let app = open(["-demo", "-AppleLanguages", "(es)", "-AppleLocale", "es_US"])
-        sleep(4)
+        XCTAssertTrue(app.tabBars.buttons["Helada"].waitForExistence(timeout: 60))
+        sleep(2)
         keep("50-es-freeze")
         app.swipeUp()
         keep("51-es-freeze-2")

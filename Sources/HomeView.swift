@@ -48,8 +48,8 @@ final class HomeStore: ObservableObject {
 
     init() {
         if Launch.demo {
-            kept.spots[.water] = Spot(note: "Basement, left of the water heater. Turn the red handle clockwise until it stops.")
-            kept.spots[.power] = Spot(note: "Garage wall. Kitchen is 7, laundry is 12.")
+            kept.spots[.water] = Spot(note: String(localized: "Basement, left of the water heater. Turn the red handle clockwise until it stops."))
+            kept.spots[.power] = Spot(note: String(localized: "Garage wall. Kitchen is 7, laundry is 12."))
             kept.contacts = [Contact(kind: .plumber, name: "North Side Plumbing", phone: "(612) 555-0142"), Contact(kind: .insurer, name: "", phone: "(612) 555-0117"), Contact(kind: .water, name: "", phone: "")]
             return
         }

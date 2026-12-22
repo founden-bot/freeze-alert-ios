@@ -40,6 +40,7 @@ want |= set(g["prevention"])
 for s in (g["burst"], g["frozen"]):
     want |= set(s["steps"]) | {c["label"] for c in s["costs"]} | {s["insurance"]} | {c["unit"] for c in s["costs"] if c["unit"]}
 want |= {r[k]["unit"] for r in g["rules"] for k in ("reply", "decide", "pay") if r[k]}
+want |= set(re.findall(r'"([A-Z][A-Za-z ]+(?:Warning|Watch|Advisory|Emergency))"', open(os.path.join(root, "Sources", "Forecast.swift"), encoding="utf-8").read()))  # the weather service's own names
 missing = sorted(w for w in want if w not in es and not re.fullmatch(r"[a-z.\-]+|%@|en_US|USD|tel:|[a-z]+(\.[a-z]+)+", w))
 esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
 with open(os.path.join(root, "Resources", "es.lproj", "Localizable.strings"), "w", encoding="utf-8") as out:
