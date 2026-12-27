@@ -13,4 +13,4 @@ English and Spanish. No account, no ads, no tracking, no server of its own.
 
 `brew install xcodegen`, then `swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png && xcodegen generate`. GitHub Actions builds the unsigned app and its App Store pictures (`build.yml`) and walks through it with a robot (`check.yml`).
 
-`Resources/zips.txt` holds US Census ZIP code areas; `Resources/guide.json` is written from the site's data by `scripts/build-data.mts`. Freeze Alert is not affiliated with the National Weather Service.
+`Resources/zips.txt` holds US Census ZIP code areas with HUD residential address centers where they fall inside the matching ZIP and county boundaries (September 2026), otherwise Census internal points; `Resources/guide.json` is written from the site's data by `scripts/build-data.mts`. Freeze Alert is not affiliated with the National Weather Service.

@@ -28,8 +28,20 @@ final class FreezeWatch: ObservableObject {
             return
         }
         if let zip = store.string(forKey: "zip") { place = Places.find(zip) }
-        if let data = store.data(forKey: "forecast"), let kept = try? JSONDecoder().decode(Forecast.self, from: data), kept.zip == place?.zip { forecast = kept }
+        // An update can move a ZIP's forecast to a different grid. Never keep
+        // notifications based on the previous point while the new one is offline.
+        if let place, store.string(forKey: "forecastPoint") != pointKey(place) {
+            store.removeObject(forKey: "forecast")
+            store.removeObject(forKey: "reminders")
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        } else if let data = store.data(forKey: "forecast"), let kept = try? JSONDecoder().decode(Forecast.self, from: data), kept.zip == place?.zip {
+            forecast = kept
+        }
         loadDone()
+    }
+
+    private func pointKey(_ place: Place) -> String {
+        "\(place.zip)/\(place.lat)/\(place.lon)"
     }
 
     var nights: [Night] { Array((forecast?.ahead() ?? []).prefix(7)) }
@@ -78,7 +90,10 @@ final class FreezeWatch: ObservableObject {
                 guard asked.zip == place?.zip else { continue }
                 forecast = read
                 failed = false
-                if let data = try? JSONEncoder().encode(read) { store.set(data, forKey: "forecast") }
+                if let data = try? JSONEncoder().encode(read) {
+                    store.set(data, forKey: "forecast")
+                    store.set(pointKey(asked), forKey: "forecastPoint")
+                }
                 loadDone()
                 await schedule(inBackground: inBackground)
             } catch {

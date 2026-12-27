@@ -16,6 +16,9 @@ const json = <T,>(p: string): T => JSON.parse(readFileSync(p, "utf8")) as T;
 
 // ZIP code | latitude | longitude | state | town (the site's own town the ZIP code mostly lies in, else empty)
 const zips = json<Record<string, [string, number, number]>>(join(shared, "zips.json"));
+// Shared with Android, the house calendar and home watch. Use a residential
+// center only where it was checked against both ZIP and county boundaries.
+const residential = json<Record<string, [string, number, number]>>(join(shared, "forecast-points.json"));
 const counties = new Map(json<[string, string, string, string][]>(join(shared, "county-index.json")).map((c) => [c[0], { name: c[2], state: c[3] }]));
 const cityZips = json<Record<string, [string, number][]>>(join(shared, "city-zips.json"));
 const { CITIES } = await import("../../apps/shared/data/cities");
@@ -28,12 +31,15 @@ for (const [slug, rows] of Object.entries(cityZips)) {
   }
 }
 const lines: string[] = [];
-for (const [zip, row] of Object.entries(zips)) {
+for (const [zip, baseline] of Object.entries(zips)) {
+  const row = residential[zip] ?? baseline;
   const county = counties.get(row[0]);
   if (!county) continue;
   lines.push([zip, row[1].toFixed(3), row[2].toFixed(3), county.state, town.get(zip)?.name || county.name].join("|"));
 }
-writeFileSync(join(out, "zips.txt"), lines.sort().join("\n") + "\n");
+const zipText = lines.sort().join("\n") + "\n";
+writeFileSync(join(out, "zips.txt"), zipText);
+writeFileSync(join(here, "../../android/app/src/main/assets/zips.txt"), zipText);
 
 const situation = (slug: string) => SITUATIONS.find((s) => s.slug === slug)!;
 const publisher = (key: keyof typeof SOURCES) => {
