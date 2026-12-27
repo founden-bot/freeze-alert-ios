@@ -16,6 +16,32 @@ final class WalkTests: XCTestCase {
         add(shot)
     }
 
+    // The weather service can take several attempts. A warning can also push
+    // the reminder off screen. Record the actual screen if the read fails.
+    private func liveForecast(_ app: XCUIApplication, zip: String) {
+        let source = app.descendants(matching: .any)["forecast-" + zip].firstMatch
+        let retry = app.buttons["Try again"]
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            source.exists || retry.exists
+        }, object: app)
+        let result = XCTWaiter.wait(for: [loaded], timeout: 110)
+        if retry.exists {
+            keep("forecast-error-" + zip)
+            retry.tap()
+        }
+        if !source.waitForExistence(timeout: 110) {
+            keep("forecast-missing-" + zip)
+            XCTFail("No current forecast for " + zip + ". First attempt: " + String(describing: result))
+        }
+    }
+
+    private func reminder(_ app: XCUIApplication) -> XCUIElement {
+        let toggle = app.switches["Remind me at 5 PM"]
+        for _ in 0..<3 where !toggle.isHittable { app.swipeUp() }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        return toggle
+    }
+
     func test1WatchAZipCode() {
         let app = open()
         let zip = app.textFields["ZIP code"]
@@ -30,14 +56,14 @@ final class WalkTests: XCTestCase {
         zip.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "55401")
         app.buttons["Show my nights"].tap()
         XCTAssertTrue(app.navigationBars["Minneapolis"].waitForExistence(timeout: 20))
-        let remind = app.switches["Remind me at 5 PM"]
-        XCTAssertTrue(remind.waitForExistence(timeout: 60))
+        liveForecast(app, zip: "55401")
         keep("12-live-forecast")
+        let remind = reminder(app)
         remind.switches.firstMatch.exists ? remind.switches.firstMatch.tap() : remind.tap()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 10) { allow.tap() }
         sleep(2)
-        XCTAssertEqual(app.switches["Remind me at 5 PM"].value as? String, "1")
+        XCTAssertEqual(reminder(app).value as? String, "1")
         app.swipeUp()
         keep("13-checklist-and-nights")
         app.swipeUp()
@@ -46,7 +72,7 @@ final class WalkTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.navigationBars["Minneapolis"].waitForExistence(timeout: 20))
-        XCTAssertEqual(app.switches["Remind me at 5 PM"].value as? String, "1")
+        XCTAssertEqual(reminder(app).value as? String, "1")
         app.buttons["Change ZIP code"].firstMatch.tap()
         let again = app.textFields["ZIP code"]
         XCTAssertTrue(again.waitForExistence(timeout: 10))
@@ -54,7 +80,9 @@ final class WalkTests: XCTestCase {
         again.typeText("33139")
         app.buttons["Show my nights"].tap()
         XCTAssertTrue(app.navigationBars["Miami Beach"].waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'No pipe-freezing night'")).firstMatch.waitForExistence(timeout: 60) || app.otherElements.containing(NSPredicate(format: "label CONTAINS 'No pipe-freezing night'")).firstMatch.exists)
+        // Check the forecast for the new ZIP independently of the weather there.
+        liveForecast(app, zip: "33139")
+        XCTAssertFalse(app.descendants(matching: .any)["forecast-55401"].firstMatch.exists)
         keep("15-miami")
     }
 

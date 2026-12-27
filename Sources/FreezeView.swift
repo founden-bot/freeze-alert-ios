@@ -103,8 +103,9 @@ struct FreezeView: View {
     }
 
     @ViewBuilder private var source: some View {
-        if let read = watch.forecast?.readAt {
-            Text("National Weather Service forecast for \(watch.place?.zip ?? ""), read \(read.formatted(date: .abbreviated, time: .shortened)).")
+        if let forecast = watch.forecast {
+            Text("National Weather Service forecast for \(forecast.zip), read \(forecast.readAt.formatted(date: .abbreviated, time: .shortened)).")
+                .accessibilityIdentifier("forecast-" + forecast.zip)
         }
     }
 

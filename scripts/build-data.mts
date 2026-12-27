@@ -39,7 +39,6 @@ for (const [zip, baseline] of Object.entries(zips)) {
 }
 const zipText = lines.sort().join("\n") + "\n";
 writeFileSync(join(out, "zips.txt"), zipText);
-writeFileSync(join(here, "../../android/app/src/main/assets/zips.txt"), zipText);
 
 const situation = (slug: string) => SITUATIONS.find((s) => s.slug === slug)!;
 const publisher = (key: keyof typeof SOURCES) => {
