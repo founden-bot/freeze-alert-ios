@@ -1,5 +1,7 @@
 # Freeze Alert
 
+[Get Freeze Alert on the App Store](https://apps.apple.com/us/app/freeze-alert-frozen-pipe-help/id6850825428) free in the US. Also available for [Android](https://play.google.com/store/apps/details?id=now.waterdamagerepair.freeze).
+
 A free iPhone app by [WaterDamageRepair.Now](https://waterdamagerepair.now): which of the next seven nights can freeze your home's pipes, a reminder that afternoon, and what to do in the first hour if one bursts.
 
 - **Freeze**: the National Weather Service forecast for a ZIP code, read straight from [api.weather.gov](https://www.weather.gov/documentation/services-web-api), with every night at 20°F or colder marked (15 to 32°F can be chosen) and the freeze and flood warnings in effect there. Local notifications at 5 PM before a freezing night.
